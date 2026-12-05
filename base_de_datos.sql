@@ -1,7 +1,7 @@
 DROP VIEW IF EXISTS v_habitante_clase;
-DROP TABLE IF EXISTS postulacion, comunicado, registro_servicio,
+DROP TABLE IF EXISTS necesidad, postulacion, comunicado, registro_servicio,
                      censo, usuario, habitante, vivienda, calle, voceria CASCADE;
-
+					 
 CREATE TABLE voceria (
   id_voceria SERIAL PRIMARY KEY,
   nombre VARCHAR(50) UNIQUE NOT NULL,
@@ -57,6 +57,17 @@ CREATE TABLE registro_servicio (
   fecha DATE DEFAULT CURRENT_DATE
 );
 
+CREATE TABLE necesidad (
+  id_necesidad SERIAL PRIMARY KEY,
+  id_vivienda INT NOT NULL REFERENCES vivienda(id_vivienda),
+  id_usuario INT NOT NULL REFERENCES usuario(id_usuario),
+  id_voceria INT REFERENCES voceria(id_voceria),
+  descripcion TEXT NOT NULL,
+  estado VARCHAR(15) DEFAULT 'pendiente'
+    CHECK (estado IN ('pendiente','atendida')),
+  fecha DATE DEFAULT CURRENT_DATE
+);
+
 CREATE TABLE comunicado (
   id_comunicado SERIAL PRIMARY KEY,
   id_usuario INT NOT NULL REFERENCES usuario(id_usuario),
@@ -75,12 +86,14 @@ CREATE TABLE postulacion (
   fecha DATE DEFAULT CURRENT_DATE
 );
 
+
 CREATE VIEW v_habitante_clase AS
 SELECT *, CASE
   WHEN AGE(fecha_nacimiento) < INTERVAL '18 years' THEN 'niño'
   WHEN AGE(fecha_nacimiento) >= INTERVAL '60 years' THEN 'adulto mayor'
   ELSE 'mayor de edad' END AS clase
 FROM habitante;
+
 
 INSERT INTO voceria (nombre, icono) VALUES
   ('Gas', 'gas'),
@@ -111,6 +124,10 @@ INSERT INTO usuario (id_habitante, id_calle, id_voceria, usuario, clave, rol) VA
 INSERT INTO censo (id_vivienda, id_usuario) VALUES (1, 2), (2, 2);
 
 INSERT INTO registro_servicio (id_vivienda, id_usuario, tipo) VALUES (1, 2, 'gas');
+
+INSERT INTO necesidad (id_vivienda, id_usuario, id_voceria, descripcion) VALUES
+  (1, 2, 1, 'Necesitan bombona de gas'),
+  (2, 2, 3, 'Adulto mayor necesita medicinas');
 
 INSERT INTO comunicado (id_usuario, id_voceria, titulo, contenido, fecha_actividad) VALUES
   (2, 1, 'Llegada del gas', 'El camión del gas llega el sábado a las 8 am.', '2026-12-05');
