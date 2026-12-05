@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
+const crypto = require('crypto');
 
 const app = express();
 app.use(cors());
@@ -425,6 +426,200 @@ app.get('/api/dashboard', auth, staff, async (req, res) => {
       comunicados: com.rows[0].total,
       pendientes: pend.rows,
     });
+  } catch (e) { falla(res, e); }
+});
+
+app.patch('/api/cuenta/clave', auth, async (req, res) => {
+  try {
+    const { actual, nueva } = req.body;
+    if (!actual || !nueva)
+      return res.status(400).json({ error: 'Completa todos los campos' });
+    if (nueva.length < 4)
+      return res.status(400).json({ error: 'La clave nueva debe tener al menos 4 caracteres' });
+
+    const ok = await pool.query(
+      'SELECT 1 FROM usuario WHERE id_usuario = $1 AND clave = md5($2)',
+      [req.user.id_usuario, actual]
+    );
+    if (ok.rows.length === 0)
+      return res.status(400).json({ error: 'La clave actual es incorrecta' });
+
+    await pool.query(
+      'UPDATE usuario SET clave = md5($1) WHERE id_usuario = $2',
+      [nueva, req.user.id_usuario]
+    );
+    res.json({ ok: true });
+  } catch (e) { falla(res, e); }
+});
+
+app.patch('/api/usuarios/:id/clave', auth, soloAdmin, async (req, res) => {
+  try {
+    const { nueva } = req.body;
+    if (!nueva || nueva.length < 4)
+      return res.status(400).json({ error: 'La clave debe tener al menos 4 caracteres' });
+    const r = await pool.query(
+      `UPDATE usuario SET clave = md5($1)
+       WHERE id_usuario = $2 AND rol = 'vocero'`,
+      [nueva, req.params.id]
+    );
+    if (r.rowCount === 0)
+      return res.status(404).json({ error: 'Vocero no encontrado' });
+    res.json({ ok: true });
+  } catch (e) { falla(res, e); }
+});
+
+app.post('/api/postulaciones', async (req, res) => {
+  try {
+    const { cedula, id_voceria, motivo } = req.body;
+    if (!cedula || !id_voceria || !motivo)
+      return res.status(400).json({ error: 'Completa todos los campos' });
+
+    const h = await pool.query(
+      'SELECT id_habitante FROM habitante WHERE cedula = $1',
+      [cedula.trim()]
+    );
+    if (h.rows.length === 0)
+      return res.status(404).json({
+        error: 'Esa cédula no está en el censo. Habla con el vocero de tu calle para que te registre.',
+      });
+    const id = h.rows[0].id_habitante;
+
+    const yaVocero = await pool.query(
+      `SELECT 1 FROM usuario
+       WHERE id_habitante = $1 AND rol IN ('vocero', 'administrador')`,
+      [id]
+    );
+    if (yaVocero.rows.length > 0)
+      return res.status(400).json({ error: 'Ya tienes un usuario de vocero' });
+
+    const pend = await pool.query(
+      `SELECT 1 FROM postulacion WHERE id_habitante = $1 AND estado = 'pendiente'`,
+      [id]
+    );
+    if (pend.rows.length > 0)
+      return res.status(400).json({ error: 'Ya tienes una postulación pendiente' });
+
+    await pool.query(
+      'INSERT INTO postulacion (id_habitante, id_voceria, motivo) VALUES ($1, $2, $3)',
+      [id, id_voceria, motivo]
+    );
+    res.status(201).json({ ok: true });
+  } catch (e) { falla(res, e); }
+});
+
+app.get('/api/postulaciones/estado', async (req, res) => {
+  try {
+    const cedula = (req.query.cedula || '').trim();
+    if (!cedula) return res.json([]);
+    const r = await pool.query(
+      `SELECT p.estado, p.respuesta, p.fecha, vo.nombre AS voceria
+       FROM postulacion p
+       JOIN habitante h ON h.id_habitante = p.id_habitante
+       LEFT JOIN voceria vo ON vo.id_voceria = p.id_voceria
+       WHERE h.cedula = $1
+       ORDER BY p.fecha DESC, p.id_postulacion DESC
+       LIMIT 3`,
+      [cedula]
+    );
+    res.json(r.rows);
+  } catch (e) { falla(res, e); }
+});
+
+app.get('/api/postulaciones', auth, soloAdmin, async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT p.id_postulacion, p.estado, p.motivo, p.respuesta, p.fecha,
+              h.nombres, h.cedula, c.nombre AS calle, v.numero AS vivienda,
+              vo.nombre AS voceria
+       FROM postulacion p
+       JOIN habitante h ON h.id_habitante = p.id_habitante
+       JOIN vivienda v ON v.id_vivienda = h.id_vivienda
+       JOIN calle c ON c.id_calle = v.id_calle
+       LEFT JOIN voceria vo ON vo.id_voceria = p.id_voceria
+       ORDER BY (p.estado = 'pendiente') DESC, p.fecha DESC, p.id_postulacion DESC`
+    );
+    res.json(r.rows);
+  } catch (e) { falla(res, e); }
+});
+
+app.patch('/api/postulaciones/:id/aprobar', auth, soloAdmin, async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const p = await client.query(
+      `SELECT p.estado, p.id_voceria, p.id_habitante, h.cedula, v.id_calle
+       FROM postulacion p
+       JOIN habitante h ON h.id_habitante = p.id_habitante
+       JOIN vivienda v ON v.id_vivienda = h.id_vivienda
+       WHERE p.id_postulacion = $1
+       FOR UPDATE OF p`,
+      [req.params.id]
+    );
+    if (p.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Postulación no encontrada' });
+    }
+    const post = p.rows[0];
+    if (post.estado !== 'pendiente') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Esa postulación ya fue respondida' });
+    }
+    if (!post.id_voceria) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'La postulación no tiene vocería' });
+    }
+
+    const temporal = crypto.randomBytes(3).toString('hex'); // ej: 9f3a1c
+    const u = await client.query(
+      'SELECT id_usuario, usuario, rol FROM usuario WHERE id_habitante = $1',
+      [post.id_habitante]
+    );
+    let usuario;
+    if (u.rows.length > 0) {
+      if (u.rows[0].rol === 'administrador') {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Esa persona ya es administrador' });
+      }
+      usuario = u.rows[0].usuario;
+      await client.query(
+        `UPDATE usuario
+         SET rol = 'vocero', id_voceria = $1, id_calle = $2,
+             clave = md5($3), activo = TRUE
+         WHERE id_usuario = $4`,
+        [post.id_voceria, post.id_calle, temporal, u.rows[0].id_usuario]
+      );
+    } else {
+      usuario = post.cedula;
+      await client.query(
+        `INSERT INTO usuario (id_habitante, id_calle, id_voceria, usuario, clave, rol)
+         VALUES ($1, $2, $3, $4, md5($5), 'vocero')`,
+        [post.id_habitante, post.id_calle, post.id_voceria, usuario, temporal]
+      );
+    }
+    await client.query(
+      `UPDATE postulacion SET estado = 'aprobada' WHERE id_postulacion = $1`,
+      [req.params.id]
+    );
+    await client.query('COMMIT');
+    res.json({ ok: true, usuario, clave: temporal });
+  } catch (e) {
+    await client.query('ROLLBACK');
+    if (e.code === '23505')
+      return res.status(400).json({ error: 'Ya existe un usuario con ese nombre' });
+    falla(res, e);
+  } finally {
+    client.release();
+  }
+});
+
+app.patch('/api/postulaciones/:id/rechazar', auth, soloAdmin, async (req, res) => {
+  try {
+    await pool.query(
+      `UPDATE postulacion SET estado = 'rechazada', respuesta = $1
+       WHERE id_postulacion = $2 AND estado = 'pendiente'`,
+      [req.body.respuesta || null, req.params.id]
+    );
+    res.json({ ok: true });
   } catch (e) { falla(res, e); }
 });
 
