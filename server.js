@@ -9,7 +9,6 @@ app.use(cors());
 app.use(express.json());
 const pool = new Pool();
 
-// ===== Middlewares =====
 function auth(req, res, next) {
   const token = (req.headers.authorization || '').replace('Bearer ', '');
   try {
@@ -29,14 +28,12 @@ function staff(req, res, next) {
     return res.status(403).json({ error: 'Sin permiso' });
   next();
 }
-// Admin ve todo (null). Vocero solo su calle (-1 = no ve nada si no tiene)
 const calleFiltro = u => (u.rol === 'vocero' ? (u.id_calle || -1) : null);
 const falla = (res, e) => {
   console.error(e.message);
   res.status(500).json({ error: e.message });
 };
 
-// ===== LOGIN =====
 app.post('/api/login', async (req, res) => {
   try {
     const { usuario, clave } = req.body;
@@ -53,7 +50,6 @@ app.post('/api/login', async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// ===== PÚBLICO =====
 app.get('/api/vocerias', async (req, res) => {
   try {
     const r = await pool.query(
@@ -78,7 +74,6 @@ app.get('/api/comunicados', async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// Avisos urgentes vigentes (para el banner de la página de inicio)
 app.get('/api/avisos', async (req, res) => {
   try {
     const r = await pool.query(
@@ -136,7 +131,6 @@ app.delete('/api/comunicados/:id', auth, staff, async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// ===== USUARIOS (solo admin) =====
 app.get('/api/usuarios', auth, soloAdmin, async (req, res) => {
   try {
     const r = await pool.query(
@@ -199,7 +193,6 @@ app.patch('/api/usuarios/:id/voceria', auth, soloAdmin, async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// ===== CALLES =====
 app.get('/api/calles', auth, staff, async (req, res) => {
   try {
     const r = await pool.query(
@@ -219,7 +212,6 @@ app.post('/api/calles', auth, soloAdmin, async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// ===== CENSO: viviendas =====
 app.get('/api/censo/viviendas', auth, staff, async (req, res) => {
   try {
     const r = await pool.query(
@@ -257,7 +249,6 @@ app.post('/api/censo/viviendas', auth, staff, async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// ===== CENSO: habitantes =====
 app.get('/api/censo/habitantes', auth, staff, async (req, res) => {
   try {
     const r = await pool.query(
@@ -295,7 +286,6 @@ app.post('/api/censo/habitantes', auth, staff, async (req, res) => {
   }
 });
 
-// ===== SERVICIOS Y NECESIDADES =====
 async function viviendaPermitida(id, user) {
   const r = await pool.query(
     `SELECT 1 FROM vivienda
@@ -368,7 +358,6 @@ app.post('/api/necesidades', auth, staff, async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// Alterna pendiente <-> atendida (el vocero solo en su calle)
 app.patch('/api/necesidades/:id/estado', auth, staff, async (req, res) => {
   try {
     await pool.query(
@@ -383,7 +372,6 @@ app.patch('/api/necesidades/:id/estado', auth, staff, async (req, res) => {
   } catch (e) { falla(res, e); }
 });
 
-// ===== DASHBOARD =====
 app.get('/api/dashboard', auth, staff, async (req, res) => {
   try {
     const { rol, id_voceria } = req.user;
