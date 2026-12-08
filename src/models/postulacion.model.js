@@ -50,7 +50,8 @@ const rechazar = (id, respuesta) =>
     [respuesta, id]
   );
 
-// ----- Usados dentro de la transacción de aprobar -----
+ 
+  
 const obtenerParaAprobar = async (db, id) =>
   (await db.query(
     `SELECT p.estado, p.id_voceria, p.id_habitante, h.cedula, v.id_calle

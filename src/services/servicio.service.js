@@ -3,7 +3,7 @@ const censo = require('../models/censo.model');
 const AppError = require('../utils/AppError');
 const { calleFiltro } = require('../utils/alcance');
 
-// El vocero solo puede tocar viviendas de su calle
+
 async function exigirVivienda(id_vivienda, user) {
   if (!(await censo.viviendaPermitida(id_vivienda, calleFiltro(user))))
     throw new AppError(403, 'Esa vivienda no es de tu calle');

@@ -1,10 +1,8 @@
-require('./env'); // asegura que el .env ya esté cargado
+require('./env'); 
 const { Pool } = require('pg');
 
-// Toma PGUSER, PGPASSWORD, PGHOST, PGPORT y PGDATABASE del .env
 const pool = new Pool();
 
-// Ejecuta varias consultas como una sola operación (todo o nada)
 async function transaccion(trabajo) {
   const client = await pool.connect();
   try {

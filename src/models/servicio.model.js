@@ -33,7 +33,7 @@ const crearNecesidad = ({ id_vivienda, id_usuario, id_voceria, descripcion }) =>
     [id_vivienda, id_usuario, id_voceria, descripcion]
   );
 
-// Alterna pendiente <-> atendida (el vocero solo en su calle)
+
 const alternarEstadoNecesidad = (id, calleAlcance) =>
   pool.query(
     `UPDATE necesidad n

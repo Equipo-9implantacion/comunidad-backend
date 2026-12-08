@@ -14,7 +14,6 @@ const listarViviendas = async (calleAlcance, calleElegida) =>
     [calleAlcance, calleElegida || null]
   )).rows;
 
-// Crea la vivienda y deja constancia en el censo, todo o nada
 const crearVivienda = ({ id_calle, numero, tipo, id_usuario }) =>
   transaccion(async db => {
     const v = await db.query(

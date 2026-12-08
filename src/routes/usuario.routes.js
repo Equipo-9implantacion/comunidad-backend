@@ -11,7 +11,6 @@ router.patch('/usuarios/:id/activo', auth, soloAdmin, ctrl.alternarActivo);
 router.patch('/usuarios/:id/voceria', auth, soloAdmin, ctrl.cambiarVoceria);
 router.patch('/usuarios/:id/clave', auth, soloAdmin, ctrl.restablecerClave);
 
-// Cualquier usuario logueado cambia su propia clave
 router.patch('/cuenta/clave', auth, ctrl.cambiarMiClave);
 
 module.exports = router;

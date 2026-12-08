@@ -4,7 +4,6 @@ const postulaciones = require('../models/postulacion.model');
 const usuarios = require('../models/usuario.model');
 const AppError = require('../utils/AppError');
 
-// El habitante se postula: la cédula debe estar en el censo
 async function enviar({ cedula, id_voceria, motivo }) {
   if (!cedula || !id_voceria || !motivo)
     throw new AppError(400, 'Completa todos los campos');
@@ -20,7 +19,6 @@ async function enviar({ cedula, id_voceria, motivo }) {
   await postulaciones.crear({ id_habitante: h.id_habitante, id_voceria, motivo });
 }
 
-// Aprobar: crea (o convierte) el usuario con una clave temporal
 async function aprobar(id) {
   try {
     return await transaccion(async db => {

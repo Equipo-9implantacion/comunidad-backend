@@ -44,7 +44,6 @@ const claveCoincide = async (id, clave) =>
 const cambiarClave = (id, nueva) =>
   pool.query('UPDATE usuario SET clave = md5($1) WHERE id_usuario = $2', [nueva, id]);
 
-// Devuelve cuántas filas cambió (0 = no era un vocero)
 const restablecerClaveVocero = async (id, nueva) =>
   (await pool.query(
     `UPDATE usuario SET clave = md5($1)
@@ -52,7 +51,7 @@ const restablecerClaveVocero = async (id, nueva) =>
     [nueva, id]
   )).rowCount;
 
-// ----- Usados al aprobar una postulación (reciben el client de la transacción) -----
+
 const esVoceroOAdmin = async id_habitante =>
   (await pool.query(
     `SELECT 1 FROM usuario
