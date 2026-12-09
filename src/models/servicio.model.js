@@ -34,16 +34,6 @@ const crearNecesidad = ({ id_vivienda, id_usuario, id_voceria, descripcion }) =>
   );
 
 
-<<<<<<< HEAD
-const alternarEstadoNecesidad = (id, comunidad, calleAlcance) =>
-  pool.query(
-    `UPDATE necesidad n
-     SET estado = CASE WHEN n.estado = 'pendiente' THEN 'atendida' ELSE 'pendiente' END
-     FROM vivienda v JOIN calle c ON c.id_calle = v.id_calle
-     WHERE n.id_necesidad = $1 AND v.id_vivienda = n.id_vivienda
-       AND c.id_comunidad = $2 AND ($3::int IS NULL OR v.id_calle = $3)`,
-    [id, comunidad, calleAlcance]
-=======
 const alternarEstadoNecesidad = (id, calleAlcance) =>
   pool.query(
     `UPDATE necesidad n
@@ -52,7 +42,6 @@ const alternarEstadoNecesidad = (id, calleAlcance) =>
      WHERE n.id_necesidad = $1 AND v.id_vivienda = n.id_vivienda
        AND ($2::int IS NULL OR v.id_calle = $2)`,
     [id, calleAlcance]
->>>>>>> e75c1eff7c4506f077e2fa441990dd6ee95287be
   );
 
 module.exports = {

@@ -1,19 +1,11 @@
 const servicios = require('../models/servicio.model');
 const censo = require('../models/censo.model');
 const AppError = require('../utils/AppError');
-<<<<<<< HEAD
-const { comunidadDe, calleFiltro } = require('../utils/alcance');
-
-
-async function exigirVivienda(id_vivienda, user) {
-  if (!(await censo.viviendaPermitida(id_vivienda, comunidadDe(user), calleFiltro(user))))
-=======
 const { calleFiltro } = require('../utils/alcance');
 
 
 async function exigirVivienda(id_vivienda, user) {
   if (!(await censo.viviendaPermitida(id_vivienda, calleFiltro(user))))
->>>>>>> e75c1eff7c4506f077e2fa441990dd6ee95287be
     throw new AppError(403, 'Esa vivienda no es de tu calle');
 }
 

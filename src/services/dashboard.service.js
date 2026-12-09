@@ -1,20 +1,5 @@
 const dash = require('../models/dashboard.model');
 const comunicados = require('../models/comunicado.model');
-<<<<<<< HEAD
-const { comunidadDe, calleFiltro, voceriaFiltro } = require('../utils/alcance');
-
-async function resumen(user) {
-  const comunidad = comunidadDe(user);
-  const calle = calleFiltro(user);
-
-  const [viviendas, clases, nec, serv, totalComunicados, pendientes] = await Promise.all([
-    dash.totalViviendas(comunidad, calle),
-    dash.habitantesPorClase(comunidad, calle),
-    dash.necesidadesPorEstado(comunidad, calle),
-    dash.serviciosDelMes(comunidad, calle),
-    comunicados.contar(comunidad, voceriaFiltro(user)),
-    dash.ultimasPendientes(comunidad, calle),
-=======
 const { calleFiltro, voceriaFiltro } = require('../utils/alcance');
 
 async function resumen(user) {
@@ -27,7 +12,6 @@ async function resumen(user) {
     dash.serviciosDelMes(calle),
     comunicados.contar(voceriaFiltro(user)),
     dash.ultimasPendientes(calle),
->>>>>>> e75c1eff7c4506f077e2fa441990dd6ee95287be
   ]);
 
   const c = k => clases.find(x => x.clase === k)?.total || 0;
