@@ -1,10 +1,12 @@
 const ah = require('../utils/asyncHandler');
 const censo = require('../models/censo.model');
 const censoService = require('../services/censo.service');
-const { calleFiltro } = require('../utils/alcance');
+const { comunidadDe, calleFiltro } = require('../utils/alcance');
 
 exports.listarViviendas = ah(async (req, res) => {
-  res.json(await censo.listarViviendas(calleFiltro(req.user), req.query.calle));
+  res.json(await censo.listarViviendas(
+    comunidadDe(req.user), calleFiltro(req.user), req.query.calle
+  ));
 });
 
 exports.crearVivienda = ah(async (req, res) => {
@@ -13,7 +15,9 @@ exports.crearVivienda = ah(async (req, res) => {
 });
 
 exports.listarHabitantes = ah(async (req, res) => {
-  res.json(await censo.listarHabitantes(req.query.vivienda, calleFiltro(req.user)));
+  res.json(await censo.listarHabitantes(
+    req.query.vivienda, comunidadDe(req.user), calleFiltro(req.user)
+  ));
 });
 
 exports.crearHabitante = ah(async (req, res) => {

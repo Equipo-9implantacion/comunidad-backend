@@ -1,7 +1,8 @@
-require('./env'); 
+const { databaseUrl } = require('./env');
 const { Pool } = require('pg');
 
-const pool = new Pool();
+// Si no hay DATABASE_URL, pg usa las variables PGHOST, PGUSER, PGDATABASE, etc.
+const pool = new Pool({ connectionString: databaseUrl });
 
 async function transaccion(trabajo) {
   const client = await pool.connect();

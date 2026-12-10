@@ -1,7 +1,7 @@
 const ah = require('../utils/asyncHandler');
 const servicios = require('../models/servicio.model');
 const servicioService = require('../services/servicio.service');
-const { calleFiltro } = require('../utils/alcance');
+const { comunidadDe, calleFiltro } = require('../utils/alcance');
 
 exports.listarServicios = ah(async (req, res) => {
   res.json(await servicioService.listarServicios(req.user, req.query.vivienda));
@@ -22,6 +22,8 @@ exports.crearNecesidad = ah(async (req, res) => {
 });
 
 exports.alternarEstado = ah(async (req, res) => {
-  await servicios.alternarEstadoNecesidad(req.params.id, calleFiltro(req.user));
+  await servicios.alternarEstadoNecesidad(
+    req.params.id, comunidadDe(req.user), calleFiltro(req.user)
+  );
   res.json({ ok: true });
 });

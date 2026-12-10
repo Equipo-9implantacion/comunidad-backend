@@ -19,10 +19,10 @@ async function enviar({ cedula, id_voceria, motivo }) {
   await postulaciones.crear({ id_habitante: h.id_habitante, id_voceria, motivo });
 }
 
-async function aprobar(id) {
+async function aprobar(id, comunidad) {
   try {
     return await transaccion(async db => {
-      const post = await postulaciones.obtenerParaAprobar(db, id);
+      const post = await postulaciones.obtenerParaAprobar(db, id, comunidad);
       if (!post) throw new AppError(404, 'Postulación no encontrada');
       if (post.estado !== 'pendiente')
         throw new AppError(400, 'Esa postulación ya fue respondida');
@@ -39,6 +39,7 @@ async function aprobar(id) {
         usuario = existente.usuario;
         await usuarios.convertirEnVocero(db, {
           id_usuario: existente.id_usuario,
+          id_comunidad: post.id_comunidad,
           id_voceria: post.id_voceria,
           id_calle: post.id_calle,
           clave: temporal,
@@ -46,6 +47,7 @@ async function aprobar(id) {
       } else {
         usuario = post.cedula;
         await usuarios.crearVocero(db, {
+          id_comunidad: post.id_comunidad,
           id_habitante: post.id_habitante,
           id_calle: post.id_calle,
           id_voceria: post.id_voceria,

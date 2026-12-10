@@ -1,17 +1,18 @@
 const { pool, transaccion } = require('../config/db');
 
-const listarViviendas = async (calleAlcance, calleElegida) =>
+const listarViviendas = async (comunidad, calleAlcance, calleElegida) =>
   (await pool.query(
     `SELECT v.id_vivienda, v.numero, v.tipo, c.nombre AS calle,
             COUNT(h.id_habitante)::int AS habitantes
      FROM vivienda v
      JOIN calle c ON c.id_calle = v.id_calle
      LEFT JOIN habitante h ON h.id_vivienda = v.id_vivienda
-     WHERE ($1::int IS NULL OR v.id_calle = $1)
+     WHERE c.id_comunidad = $1
        AND ($2::int IS NULL OR v.id_calle = $2)
+       AND ($3::int IS NULL OR v.id_calle = $3)
      GROUP BY v.id_vivienda, c.nombre
      ORDER BY c.nombre, v.numero`,
-    [calleAlcance, calleElegida || null]
+    [comunidad, calleAlcance, calleElegida || null]
   )).rows;
 
 const crearVivienda = ({ id_calle, numero, tipo, id_usuario }) =>
@@ -27,21 +28,25 @@ const crearVivienda = ({ id_calle, numero, tipo, id_usuario }) =>
     );
   });
 
-const viviendaPermitida = async (id, calleAlcance) =>
+const viviendaPermitida = async (id, comunidad, calleAlcance) =>
   (await pool.query(
-    `SELECT 1 FROM vivienda
-     WHERE id_vivienda = $1 AND ($2::int IS NULL OR id_calle = $2)`,
-    [id, calleAlcance]
+    `SELECT 1 FROM vivienda v
+     JOIN calle c ON c.id_calle = v.id_calle
+     WHERE v.id_vivienda = $1 AND c.id_comunidad = $2
+       AND ($3::int IS NULL OR v.id_calle = $3)`,
+    [id, comunidad, calleAlcance]
   )).rows.length > 0;
 
-const listarHabitantes = async (vivienda, calleAlcance) =>
+const listarHabitantes = async (vivienda, comunidad, calleAlcance) =>
   (await pool.query(
     `SELECT h.id_habitante, h.cedula, h.nombres, h.fecha_nacimiento, h.clase
      FROM v_habitante_clase h
      JOIN vivienda v ON v.id_vivienda = h.id_vivienda
-     WHERE h.id_vivienda = $1 AND ($2::int IS NULL OR v.id_calle = $2)
+     JOIN calle c ON c.id_calle = v.id_calle
+     WHERE h.id_vivienda = $1 AND c.id_comunidad = $2
+       AND ($3::int IS NULL OR v.id_calle = $3)
      ORDER BY h.nombres`,
-    [vivienda, calleAlcance]
+    [vivienda, comunidad, calleAlcance]
   )).rows;
 
 const crearHabitante = ({ id_vivienda, cedula, nombres, fecha_nacimiento }) =>
